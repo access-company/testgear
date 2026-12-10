@@ -20,7 +20,9 @@ defmodule Testgear.HttpcTest do
     len = res1.headers["content-length"] |> String.to_integer()
     {:ok, res2} = send_req.(len)
     assert remove_extra_headers(res2) == remove_extra_headers(res1)
-    assert send_req.(len - 1)         == {:error, :response_too_large}
+    # `:response_too_large` is returned by Antikythera using hackney 1.x, and `:body_too_large` by hackney 4.x or later.
+    # #325598-TODO: Accept only `:body_too_large` after antikythera with hackney 4.x is released.
+    assert send_req.(len - 1) in [{:error, :response_too_large}, {:error, :body_too_large}]
   end
 
   test "Httpc.request should properly concatenate :params" do

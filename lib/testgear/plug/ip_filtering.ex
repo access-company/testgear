@@ -14,6 +14,9 @@ defmodule Testgear.Plug.IpFiltering do
 
   Gear-to-gear requests are always allowed, since testgear sends g2g requests to itself
   (e.g. `GET /json_via_g2g`) and g2g requests never come from outside of the antikythera instance.
+
+  Static assets under the `static_prefix` and responses from the error handlers in `Testgear.Controller.Error`
+  (e.g. `no_route`) are not restricted, since antikythera returns them without running controller plugs.
   """
 
   alias Antikythera.{Conn, IpAddress}

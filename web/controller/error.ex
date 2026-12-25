@@ -4,6 +4,8 @@ defmodule Testgear.Controller.Error do
   use Antikythera.Controller
   alias Antikythera.GearActionTimeout
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def action_exception(_conn) do
     raise "error!"
   end

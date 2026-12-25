@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.Reporting do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def log(conn) do
     Testgear.Logger.info("report log")
     Conn.put_status(conn, 200)

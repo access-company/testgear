@@ -5,6 +5,8 @@ defmodule Testgear.Controller.ActionWithPlug do
   alias Antikythera.Plug.NoCache
   alias Testgear.Logger
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def plug1(conn, [option: s]) do
     Logger.info("should be able to emit log in plug")
     conn

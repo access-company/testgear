@@ -9,6 +9,8 @@ defmodule Testgear.Controller.Mcp do
   alias Antikythera.Controller.McpServerHelper
   alias Antikythera.Controller.McpServerHelper.Tool
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   @testgear_tool Tool.new!(%{
     name: "testgear",
     description: "Send Data to TestGear API",

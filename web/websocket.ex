@@ -7,6 +7,8 @@ defmodule Testgear.Websocket do
   alias Antikythera.Registry.Unique
   alias Testgear.{Logger, Util}
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   plug __MODULE__, :reject_request_without_name_parameter, []
 
   def reject_request_without_name_parameter(%Conn{request: request} = conn, _opts) do

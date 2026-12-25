@@ -5,6 +5,8 @@ use Croma
 defmodule Testgear.Controller.ParamsValidation do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   defmodule PathMatches do
     use Antikythera.ParamStringStruct, fields: [
       foo: Croma.PosInteger

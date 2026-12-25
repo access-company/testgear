@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.ConfigCache do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def check(conn) do
     config_before = Testgear.get_all_env()
     try do

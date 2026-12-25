@@ -4,6 +4,8 @@ defmodule Testgear.Controller.Hello do
   use Antikythera.Controller
   alias Antikythera.{Time, Request, G2gResponse, Xml}
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def html(conn) do
     Testgear.Gettext.put_locale(conn.request.query_params["locale"] || "en")
     args = [contents: [{"Headline 1", "Content 1"}, {"Headline 2", "Content 2"}]]

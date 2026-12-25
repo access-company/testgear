@@ -5,6 +5,8 @@ defmodule Testgear.Controller.StaticAsset do
   alias Antikythera.MapUtil
   alias Testgear.Asset
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def send_priv_file(%Conn{request: request} = conn) do
     %Antikythera.Request{path_matches: matches} = request
     Conn.send_priv_file(conn, 200, "static/" <> matches[:file])

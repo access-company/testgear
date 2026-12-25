@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.Stress do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def pi(conn) do
     loop = parse_int(conn.request.path_matches.loop, 1)
     Conn.json(conn, 200, %{value: calc_pi(loop)})

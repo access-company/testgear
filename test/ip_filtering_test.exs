@@ -1,0 +1,84 @@
+# Copyright(c) 2015-2024 ACCESS CO., LTD. All rights reserved.
+
+defmodule Testgear.IpFilteringTest do
+  use ExUnit.Case
+  alias Antikythera.{IpAddress, G2gRequest}
+  alias Antikythera.Plug.IpFiltering
+  alias Antikythera.Test.{ConnHelper, GearConfigHelper}
+
+  @field_name "ALLOWED_IP_RANGES"
+
+  setup do
+    current_config = Testgear.get_all_env()
+    on_exit(fn ->
+      :meck.unload()
+      :ets.delete_all_objects(AntikytheraCore.Ets.ConfigCache.table_name())
+      GearConfigHelper.set_config(current_config)
+    end)
+    :meck.new(IpFiltering, [:passthrough])
+    mock_check_by_static_ranges()
+  end
+
+  # `Antikythera.Plug.IpFiltering` checks IP addresses only when antikythera is compiled for cloud (or in antikythera's own tests).
+  # In testgear's tests antikythera is compiled as a dependency, so the plug does nothing.
+  # Hence the plug is mocked to check IP addresses as it does in the cloud.
+  defp mock_check_by_static_ranges() do
+    test_pid = self()
+    :meck.expect(IpFiltering, :check_by_static_ranges, fn conn, opts ->
+      send(test_pid, {:check_by_static_ranges, opts})
+      IpFiltering.run_check(conn, opts, fn -> opts[:ranges] end)
+    end)
+  end
+
+  defp set_allowed_ip_ranges(ranges) do
+    GearConfigHelper.set_config(Map.put(Testgear.get_all_env(), @field_name, ranges))
+  end
+
+  test "should allow all requests when allowed IP ranges are not set" do
+    assert Req.get("/json").status == 200
+    refute_received {:check_by_static_ranges, _}
+  end
+
+  test "should reject web requests from outside of the allowed IP ranges" do
+    set_allowed_ip_ranges(["192.0.2.0/24"])
+
+    # Requests in whitebox tests come from 127.0.0.1.
+    res = Req.get("/json")
+    assert_received {:check_by_static_ranges, opts}
+    assert opts == [ranges: [IpAddress.V4.parse_range!("192.0.2.0/24")], allow_g2g: true]
+    assert res.status == 401
+    assert res.body   == "Access denied."
+  end
+
+  test "should allow web requests from within the allowed IP ranges" do
+    set_allowed_ip_ranges(["192.0.2.0/24", "127.0.0.1/32"])
+    assert Req.get("/json").status == 200
+    assert_received {:check_by_static_ranges, _}
+  end
+
+  test "should allow gear-to-gear requests" do
+    set_allowed_ip_ranges(["192.0.2.0/24"])
+    req = G2gRequest.new!(method: :get, path: "/json")
+    res = Testgear.G2g.send(req, ConnHelper.make_conn().context)
+    assert res.status == 200
+    assert_received {:check_by_static_ranges, _}
+  end
+
+  test "should apply IP filtering to all controllers" do
+    set_allowed_ip_ranges(["192.0.2.0/24"])
+    {:ok, modules} = :application.get_key(:testgear, :modules)
+    controllers = Enum.filter(modules, fn mod ->
+      Code.ensure_loaded!(mod)
+      function_exported?(mod, :__action__, 2)
+    end)
+    assert Testgear.Controller.Hello in controllers
+    assert Testgear.Websocket        in controllers
+
+    Enum.each(controllers, fn controller ->
+      # The action is never executed since the IP filtering plug rejects the request beforehand.
+      conn = controller.__action__(ConnHelper.make_conn(%{status: nil}), :nonexistent_action)
+      assert_received {:check_by_static_ranges, _}, "IP filtering is not applied to #{inspect(controller)}"
+      assert conn.status == 401
+    end)
+  end
+end

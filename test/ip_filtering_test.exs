@@ -6,7 +6,7 @@ defmodule Testgear.IpFilteringTest do
   alias Antikythera.Plug.IpFiltering
   alias Antikythera.Test.{ConnHelper, GearConfigHelper}
 
-  @field_name Testgear.Plug.IpFiltering.field_name()
+  @field_name "ALLOWED_IP_RANGES"
 
   setup do
     current_config = Testgear.get_all_env()

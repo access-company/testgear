@@ -25,11 +25,6 @@ defmodule Testgear.Plug.IpFiltering do
   @field_name "ALLOWED_IP_RANGES"
 
   @doc """
-  Name of the gear config field which holds the allowed IP ranges.
-  """
-  defun field_name() :: String.t(), do: @field_name
-
-  @doc """
   Rejects web requests from outside of the allowed IP ranges with 401, if the ranges are set in the gear config.
   """
   defun check(conn :: v[Conn.t()], _opts :: Keyword.t()) :: Conn.t() do

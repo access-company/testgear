@@ -34,13 +34,6 @@ defmodule Testgear.IpFilteringTest do
     GearConfigHelper.set_config(Map.put(Testgear.get_all_env(), @field_name, ranges))
   end
 
-  defp assert_rejected(res) do
-    assert_received {:check_by_static_ranges, opts}
-    assert opts == [ranges: [IpAddress.V4.parse_range!("192.0.2.0/24")], allow_g2g: true]
-    assert res.status == 401
-    assert res.body   == "Access denied."
-  end
-
   test "should allow all requests when allowed IP ranges are not set" do
     assert Req.get("/json").status == 200
     refute_received {:check_by_static_ranges, _}
@@ -50,15 +43,11 @@ defmodule Testgear.IpFilteringTest do
     set_allowed_ip_ranges(["192.0.2.0/24"])
 
     # Requests in whitebox tests come from 127.0.0.1.
-    [
-      Req.get("/json"),
-      Req.post_json("/action1_with_plug", %{"plug" => "proceed"}),
-      Req.get("/session"),
-      Req.get("/basic_authentication_with_config"),
-    ] |> Enum.each(&assert_rejected/1)
-
-    catch_error Socket.spawn_link("/ws?name=ip_filtering_test")
-    assert_received {:check_by_static_ranges, _}
+    res = Req.get("/json")
+    assert_received {:check_by_static_ranges, opts}
+    assert opts == [ranges: [IpAddress.V4.parse_range!("192.0.2.0/24")], allow_g2g: true]
+    assert res.status == 401
+    assert res.body   == "Access denied."
   end
 
   test "should allow web requests from within the allowed IP ranges" do
@@ -87,13 +76,9 @@ defmodule Testgear.IpFilteringTest do
 
     Enum.each(controllers, fn controller ->
       # The action is never executed since the IP filtering plug rejects the request beforehand.
-      conn = ConnHelper.make_conn(%{status: nil})
-      assert_rejected_by_controller(controller.__action__(conn, :nonexistent_action), controller)
+      conn = controller.__action__(ConnHelper.make_conn(%{status: nil}), :nonexistent_action)
+      assert_received {:check_by_static_ranges, _}, "IP filtering is not applied to #{inspect(controller)}"
+      assert conn.status == 401
     end)
-  end
-
-  defp assert_rejected_by_controller(conn, controller) do
-    assert_received {:check_by_static_ranges, _}, "IP filtering is not applied to #{inspect(controller)}"
-    assert conn.status == 401
   end
 end

@@ -10,13 +10,13 @@ defmodule Testgear.IpFilteringTest do
 
   setup do
     current_config = Testgear.get_all_env()
-    :meck.new(IpFiltering, [:passthrough])
-    mock_check_by_static_ranges()
     on_exit(fn ->
       :meck.unload()
       :ets.delete_all_objects(AntikytheraCore.Ets.ConfigCache.table_name())
       GearConfigHelper.set_config(current_config)
     end)
+    :meck.new(IpFiltering, [:passthrough])
+    mock_check_by_static_ranges()
   end
 
   # `Antikythera.Plug.IpFiltering` checks IP addresses only when antikythera is compiled for cloud (or in antikythera's own tests).

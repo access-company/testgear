@@ -7,7 +7,7 @@ defmodule Testgear.Plug.IpFiltering do
   Plug to restrict access to all controller actions of testgear by IP address.
 
   Allowed IP ranges are read from `"ALLOWED_IP_RANGES"` field in the gear config
-  (e.g. `["192.0.2.0/24", "198.51.100.1/32"]`), using `Antikythera.Plug.IpFiltering.check_by_gear_config/2`.
+  (e.g. `["192.0.2.0/24", "198.51.100.1/32"]`), and checked by `Antikythera.Plug.IpFiltering.check_by_static_ranges/2`.
   Testgear is installable to any antikythera instance, so the restriction is opt-in:
   when the field is not set, all requests are allowed.
   Note that an empty list rejects all web requests.
@@ -16,7 +16,7 @@ defmodule Testgear.Plug.IpFiltering do
   (e.g. `GET /json_via_g2g`) and g2g requests never come from outside of the antikythera instance.
   """
 
-  alias Antikythera.Conn
+  alias Antikythera.{Conn, IpAddress}
   alias Antikythera.Plug.IpFiltering
 
   @field_name "ALLOWED_IP_RANGES"
@@ -31,8 +31,14 @@ defmodule Testgear.Plug.IpFiltering do
   """
   defun check(conn :: v[Conn.t()], _opts :: Keyword.t()) :: Conn.t() do
     case Testgear.get_env(@field_name) do
-      nil -> conn
-      _   -> IpFiltering.check_by_gear_config(conn, field_name: @field_name, allow_g2g: true)
+      nil ->
+        conn
+
+      # Read the gear config only once here rather than using `IpFiltering.check_by_gear_config/2`,
+      # which reads the gear config again and might see a different value.
+      ranges ->
+        parsed_ranges = Enum.map(ranges, &IpAddress.V4.parse_range!/1)
+        IpFiltering.check_by_static_ranges(conn, ranges: parsed_ranges, allow_g2g: true)
     end
   end
 end

@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.Session do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   plug Antikythera.Plug.Session, :load, [key: "session"],
     [except: [:with_set_cookie_option]]
   plug Antikythera.Plug.Session, :load, [key: "session", set_cookie: %{max_age: 7200}],

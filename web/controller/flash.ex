@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.Flash do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   plug Antikythera.Plug.Session, :load, [key: "session", store: :cookie]
   plug Antikythera.Plug.Flash,   :load, []
 

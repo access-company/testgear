@@ -5,6 +5,8 @@
 defmodule Testgear.Controller.OpenApi do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def one_post(conn) do
     code = Conn.get_req_query(conn, "code")
     full = (Conn.get_req_query(conn, "full") || "false") |> String.to_existing_atom

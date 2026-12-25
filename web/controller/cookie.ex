@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.Cookie do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   def show(conn) do
     body =
       case Conn.get_req_query(conn, "key") do

@@ -3,6 +3,8 @@
 defmodule Testgear.Controller.ContentDecoding do
   use Antikythera.Controller
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   plug Antikythera.Plug.ContentDecoding, :decode, []
 
   def echo(conn) do

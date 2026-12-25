@@ -4,6 +4,8 @@ defmodule Testgear.Controller.BasicAuthentication do
   use Antikythera.Controller
   alias Antikythera.Plug.BasicAuthentication, as: BAuth
 
+  plug Testgear.Plug.IpFiltering, :check, []
+
   plug BAuth, :check_with_config  , []                             , except: [:check_with_fun   ]
   plug BAuth, :check_with_fun     , [mod: __MODULE__, fun: :check3], except: [:check_with_config]
 
